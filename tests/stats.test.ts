@@ -1,22 +1,29 @@
 import { describe, it, expect } from "vitest";
 import request from "supertest";
-import { app } from "./helpers";
+import { app, infraReadyState } from "./helpers";
 import { drainClickQueue } from "../src/services/clickService";
 
+function skipIfNoInfra(ctx: { skip: () => void }): boolean {
+  if (!infraReadyState.ready) {
+    ctx.skip();
+    return true;
+  }
+  return false;
+}
+
 describe("GET /links/:id/stats", () => {
-  it("returns stats grouped by day after redirects", async () => {
+  it("returns stats grouped by day after redirects", async (ctx) => {
+    if (skipIfNoInfra(ctx)) return;
     const created = (
       await request(app)
         .post("/links")
         .send({ url: "https://example.com", customSlug: "stats-day" })
     ).body;
 
-    // Generate three redirects.
     await request(app).get("/stats-day");
     await request(app).get("/stats-day");
     await request(app).get("/stats-day");
 
-    // Drain the queue synchronously so the stats query sees the rows.
     await drainClickQueue();
 
     const res = await request(app).get(`/links/${created.id}/stats?groupBy=day`);
@@ -26,7 +33,8 @@ describe("GET /links/:id/stats", () => {
     expect(res.body.breakdown.length).toBeGreaterThanOrEqual(1);
   });
 
-  it("supports country grouping", async () => {
+  it("supports country grouping", async (ctx) => {
+    if (skipIfNoInfra(ctx)) return;
     const created = (
       await request(app)
         .post("/links")
@@ -48,12 +56,14 @@ describe("GET /links/:id/stats", () => {
     expect(us?.count).toBe(2);
   });
 
-  it("returns 404 for unknown link id", async () => {
+  it("returns 404 for unknown link id", async (ctx) => {
+    if (skipIfNoInfra(ctx)) return;
     const res = await request(app).get("/links/does-not-exist/stats");
     expect(res.status).toBe(404);
   });
 
-  it("rejects bad groupBy", async () => {
+  it("rejects bad groupBy", async (ctx) => {
+    if (skipIfNoInfra(ctx)) return;
     const created = (
       await request(app).post("/links").send({ url: "https://example.com" })
     ).body;
