@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.local
+.env.*.local
+*.log
+npm-debug.log*
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.tsbuildinfo
+prisma/migrations/dev.db*
+docs/screenshots/*.png
+!docs/screenshots/.gitkeep

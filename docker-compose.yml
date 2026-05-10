@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: linklytics-db
+    environment:
+      POSTGRES_USER: linklytics
+      POSTGRES_PASSWORD: linklytics
+      POSTGRES_DB: linklytics
+    ports:
+      - "5433:5432"
+    volumes:
+      - linklytics-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U linklytics -d linklytics"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: linklytics-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6380:6379"
+    volumes:
+      - linklytics-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  linklytics-db-data:
+  linklytics-redis-data:
